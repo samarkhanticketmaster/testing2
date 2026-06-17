@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EMEA Marketing Tour Intelligence Dashboard</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #f5f5f0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color: #2c2c2a; min-height: 100vh; }
+.header { background: #fff; border-bottom: 1px solid #e0e0d8; padding: 24px 36px 20px; display: flex; justify-content: space-between; align-items: flex-end; }
+.header h1 { font-size: 26px; font-weight: 600; color: #1a1a18; }
+.header .sub { font-size: 13px; color: #888; margin-top: 4px; }
+.header .meta { text-align: right; font-size: 12px; color: #888; }
+.header .meta strong { display: block; font-size: 13px; color: #378ADD; }
+.tnav { background: #fff; display: flex; padding: 0 36px; border-bottom: 1px solid #e0e0d8; flex-wrap: wrap; }
+.tn { padding: 12px 20px; font-size: 13px; background: none; border: none; border-bottom: 2px solid transparent; cursor: pointer; color: #888; font-family: inherit; margin-bottom: -1px; transition: color .15s; }
+.tn.on { color: #1a1a18; border-bottom-color: #378ADD; font-weight: 500; }
+.tn:hover:not(.on) { color: #444; }
+.content { padding: 28px 36px; max-width: 1200px; }
+.tp { display: none; } .tp.on { display: block; }
+.tab-desc { font-size: 13px; color: #888; margin-bottom: 20px; }
+.mc { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 28px; }
+.mv { background: #fff; border: 1px solid #e8e8e0; border-radius: 10px; padding: 16px 20px; }
+.ml { font-size: 11px; color: #888; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 8px; }
+.mn { font-size: 26px; font-weight: 600; color: #1a1a18; line-height: 1; }
+.ms { font-size: 12px; color: #888; margin-top: 4px; }
+.badge { display: inline-block; font-size: 11px; padding: 3px 9px; border-radius: 6px; margin-top: 8px; font-weight: 500; }
+.bg { background: #eaf3de; color: #3b6d11; }
+.br { background: #fcebeb; color: #a32d2d; }
+.bi { background: #e6f1fb; color: #185fa5; }
+.ba { background: #faeeda; color: #854f0b; }
+.card { background: #fff; border: 1px solid #e8e8e0; border-radius: 10px; padding: 24px; margin-bottom: 22px; }
+.ct { font-size: 14px; font-weight: 600; color: #1a1a18; margin-bottom: 3px; }
+.cd { font-size: 12px; color: #888; margin-bottom: 14px; }
+.lg { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 12px; font-size: 12px; color: #555; }
+.lg span { display: flex; align-items: center; gap: 5px; }
+.ls { width: 10px; height: 10px; border-radius: 2px; display: inline-block; flex-shrink: 0; }
+.g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; margin-bottom: 22px; align-items: start; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { font-size: 11px; font-weight: 500; color: #888; padding: 8px 12px; text-align: left; border-bottom: 1px solid #eee; text-transform: uppercase; letter-spacing: 0.04em; }
+td { padding: 9px 12px; border-bottom: 1px solid #f0f0ea; color: #2c2c2a; }
+tr:last-child td { border-bottom: none; }
+.r { text-align: right; } .dim { color: #888; }
+.eng-bar { height: 8px; background: #e8e8e0; border-radius: 4px; overflow: hidden; margin-top: 4px; }
+.eng-fill { height: 100%; border-radius: 4px; }
+.pbtn { font-family: inherit; font-size: 13px; padding: 7px 14px; border: 1px solid #d8d8d0; background: transparent; color: #888; border-radius: 8px; cursor: pointer; transition: all .12s; }
+.pbtn:hover { background: #f5f5f0; }
+.pbtn.on { background: #378ADD; color: #fff; border-color: #378ADD; font-weight: 500; }
+/* Period tabs for accuracy */
+.acc-period-toggle { display: flex; gap: 6px; margin-bottom: 20px; flex-wrap: wrap; }
+.acc-panel { display: none; }
+.acc-panel.on { display: block; }
+@media (max-width: 768px) {
+  .mc { grid-template-columns: 1fr 1fr; }
+  .g2 { grid-template-columns: 1fr; }
+  .header, .tnav, .content { padding-left: 16px; padding-right: 16px; }
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <div class="sub">Tours Intelligence · EMEA</div>
+    <h1>EMEA Marketing Tour Intelligence Dashboard</h1>
+  </div>
+  <div class="meta">
+    <span id="live-status">Loading live data…</span>
+    <strong>15 Markets</strong>
+  </div>
+</div>
+
+<div class="tnav">
+  <button class="tn on" onclick="switchTab(this,'overview')">Overview</button>
+  <button class="tn" onclick="switchTab(this,'markets')">Markets</button>
+  <button class="tn" onclick="switchTab(this,'products')">Offers</button>
+  <button class="tn" onclick="switchTab(this,'quality')">Accuracy</button>
+  <button class="tn" onclick="switchTab(this,'engagement')">MMR Engagement</button>
+  <button class="tn" onclick="switchTab(this,'insights')">MMR Insights ✦</button>
+</div>
+
+<div class="content">
+
+  <!-- OVERVIEW -->
+  <div id="tp-overview" class="tp on">
+    <p class="tab-desc">A snapshot of tour volume, growth and key highlights across EMEA.</p>
+    <div class="mc" id="overview-kpis"></div>
+    <div class="card">
+      <div class="ct">Monthly tour volume — 2026</div>
+      <div class="cd">Total tours announced per month Jan–Jun 2026</div>
+      <div style="position:relative;width:100%;height:260px;"><canvas id="c-monthly"></canvas></div>
+    </div>
+    <div class="g2">
+      <div class="card" style="margin-bottom:0">
+        <div class="ct">Tour level mix — YTD 2026</div>
+        <div class="cd">Tours at each level Jan–Jun 2026</div>
+        <div style="position:relative;width:100%;height:220px;"><canvas id="c-levels-ytd"></canvas></div>
+      </div>
+      <div class="card" style="margin-bottom:0">
+        <div class="ct">Offer mix — YTD 2026</div>
+        <div class="cd">Tours by offer type Jan–Jun 2026</div>
+        <div style="position:relative;width:100%;height:220px;"><canvas id="c-offers-ytd"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MARKETS -->
+  <div id="tp-markets" class="tp">
+    <p class="tab-desc">Tour activity broken down by market.</p>
+    <div class="card">
+      <div class="ct">Tours by market</div>
+      <div class="cd">Select a period to view tour volume per market</div>
+      <div id="period-toggle" style="display:flex;gap:6px;margin-bottom:16px;">
+        <button data-p="month" class="pbtn">This month (Jun 2026)</button>
+        <button data-p="quarter" class="pbtn on">This quarter (Q2 2026)</button>
+        <button data-p="year" class="pbtn">YTD</button>
+      </div>
+      <div style="position:relative;width:100%;height:480px;"><canvas id="c-markets-toggle"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="ct">Tours by level, per market</div>
+      <div class="cd">Each market's mix of Level 1, 2 and 3 tours — YTD 2026</div>
+      <div class="lg">
+        <span><span class="ls" style="background:#185FA5;"></span>Level 1</span>
+        <span><span class="ls" style="background:#378ADD;"></span>Level 2</span>
+        <span><span class="ls" style="background:#B5D4F4;"></span>Level 3</span>
+      </div>
+      <div style="position:relative;width:100%;height:480px;"><canvas id="c-level-market"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="ct">Top market pairings</div>
+      <div class="cd">Markets that most often appear together in a tour's routing — top 10</div>
+      <div id="pairings-container"></div>
+    </div>
+  </div>
+
+  <!-- PRODUCTS -->
+  <div id="tp-products" class="tp">
+    <p class="tab-desc">Offer mix and tour level trends across 2026.</p>
+    <div class="card">
+      <div class="ct">Offer frequency — YTD 2026</div>
+      <div class="cd">% of tours that included each offer type</div>
+      <div style="position:relative;width:100%;height:280px;"><canvas id="c-offers"></canvas></div>
+    </div>
+    <div class="g2">
+      <div class="card" style="margin-bottom:0">
+        <div class="ct">Tour level mix — YTD 2026</div>
+        <div class="cd">Percentage of tours at each level</div>
+        <div style="position:relative;width:100%;height:220px;"><canvas id="c-levels-comp"></canvas></div>
+      </div>
+      <div class="card" style="margin-bottom:0">
+        <div class="ct">Offer breakdown</div>
+        <table style="margin-top:8px"><thead><tr><th>Offer</th><th class="r">Tours</th><th class="r">% of total</th></tr></thead>
+        <tbody id="product-table"></tbody></table>
+      </div>
+    </div>
+  </div>
+
+  <!-- QUALITY / ACCURACY -->
+  <div id="tp-quality" class="tp">
+    <p class="tab-desc">Announcement errors by market and type across 2026.</p>
+
+    <!-- Period selector -->
+    <div class="acc-period-toggle">
+      <button class="pbtn on" onclick="switchAccPeriod(this,'jan-mar')">Jan – Mar 2026</button>
+      <button class="pbtn" onclick="switchAccPeriod(this,'apr-may')">Apr – May 2026</button>
+      <button class="pbtn" onclick="switchAccPeriod(this,'jun')">June 2026</button>
+    </div>
+
+    <!-- ── JAN–MAR ── -->
+    <div id="acc-jan-mar" class="acc-panel on">
+      <div class="g2">
+        <div class="card" style="margin-bottom:0;">
+          <div class="ct">Errors per tour — Jan–Mar 2026</div>
+          <div class="cd">Sorted worst to best</div>
+          <div class="lg">
+            <span><span class="ls" style="background:#E24B4A;"></span>&gt;1.5 poor</span>
+            <span><span class="ls" style="background:#E89B2A;"></span>0.7–1.5 fair</span>
+            <span><span class="ls" style="background:#1D9E75;"></span>0–0.7 good</span>
+            <span><span class="ls" style="background:#639922;"></span>0.0 excellent</span>
+          </div>
+          <div style="position:relative;width:100%;height:500px;"><canvas id="c-errrate-jm"></canvas></div>
+        </div>
+        <div>
+          <div class="card">
+            <div class="ct">Most frequent error types — Jan–Mar 2026</div>
+            <div class="cd">Most common error per market</div>
+            <div style="position:relative;width:100%;height:320px;"><canvas id="c-errtypes-jm"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="ct">Announcement accuracy by market</div>
+            <table>
+              <thead><tr><th>Market</th><th class="r">Errors</th><th>Most Frequent Error</th><th class="r">Top Error Count</th></tr></thead>
+              <tbody id="quality-table-jm"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── APR–MAY ── -->
+    <div id="acc-apr-may" class="acc-panel">
+      <div class="g2">
+        <div class="card" style="margin-bottom:0;">
+          <div class="ct">Errors per tour — Apr–May 2026</div>
+          <div class="cd">Sorted worst to best</div>
+          <div class="lg">
+            <span><span class="ls" style="background:#E24B4A;"></span>&gt;1.5 poor</span>
+            <span><span class="ls" style="background:#E89B2A;"></span>0.7–1.5 fair</span>
+            <span><span class="ls" style="background:#1D9E75;"></span>0–0.7 good</span>
+            <span><span class="ls" style="background:#639922;"></span>0.0 excellent</span>
+          </div>
+          <div style="position:relative;width:100%;height:500px;"><canvas id="c-errrate-am"></canvas></div>
+        </div>
+        <div>
+          <div class="card">
+            <div class="ct">Most frequent error types — Apr–May 2026</div>
+            <div class="cd">Most common error per market</div>
+            <div style="position:relative;width:100%;height:320px;"><canvas id="c-errtypes-am"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="ct">Announcement accuracy by market</div>
+            <table>
+              <thead><tr><th>Market</th><th class="r">Errors</th><th>Most Frequent Error</th><th class="r">Top Error Count</th></tr></thead>
+              <tbody id="quality-table-am"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── JUNE ── -->
+    <div id="acc-jun" class="acc-panel">
+      <div class="g2">
+        <div class="card" style="margin-bottom:0;">
+          <div class="ct">Errors per tour — June 2026</div>
+          <div class="cd">Sorted worst to best</div>
+          <div class="lg">
+            <span><span class="ls" style="background:#E24B4A;"></span>&gt;1.5 poor</span>
+            <span><span class="ls" style="background:#E89B2A;"></span>0.7–1.5 fair</span>
+            <span><span class="ls" style="background:#1D9E75;"></span>0–0.7 good</span>
+            <span><span class="ls" style="background:#639922;"></span>0.0 excellent</span>
+          </div>
+          <div style="position:relative;width:100%;height:500px;"><canvas id="c-errrate-jun"></canvas></div>
+        </div>
+        <div>
+          <div class="card">
+            <div class="ct">Most frequent error types — June 2026</div>
+            <div class="cd">Most common error per market</div>
+            <div style="position:relative;width:100%;height:320px;"><canvas id="c-errtypes-jun"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="ct">Announcement accuracy by market</div>
+            <table>
+              <thead><tr><th>Market</th><th class="r">Errors</th><th>Most Frequent Error</th><th class="r">Top Error Count</th></tr></thead>
+              <tbody id="quality-table-jun"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- MMR ENGAGEMENT -->
+  <div id="tp-engagement" class="tp">
+    <p class="tab-desc">Call attendance and Slack activity across the MMR network.</p>
+    <div class="mc">
+      <div class="mv"><div class="ml">Markets on call</div><div class="mn">12</div><div class="ms">of 21 markets</div></div>
+      <div class="mv"><div class="ml">Total Slack activity</div><div class="mn">59</div><div class="ms">comments &amp; replies</div></div>
+      <div class="mv"><div class="ml">Most active on Slack</div><div class="mn" style="font-size:18px;margin-top:4px;">Netherlands</div><div class="badge bg">14 interactions</div></div>
+      <div class="mv"><div class="ml">Active markets</div><div class="mn">14</div><div class="ms">at least one touchpoint</div><div class="badge bi">of 21 total</div></div>
+    </div>
+    <div class="g2">
+      <div class="card" style="margin-bottom:0">
+        <div class="ct">Call attendance by market</div>
+        <div class="cd">Markets that attended the MMR call</div>
+        <div style="position:relative;width:100%;height:440px;"><canvas id="c-calls"></canvas></div>
+      </div>
+      <div class="card" style="margin-bottom:0">
+        <div class="ct">Slack channel activity by market</div>
+        <div class="cd">Total comments &amp; replies</div>
+        <div style="position:relative;width:100%;height:440px;"><canvas id="c-slack"></canvas></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="ct">Engagement overview</div>
+      <div class="cd">Combined call attendance + Slack activity per market</div>
+      <table><thead><tr><th>Market</th><th class="r">Call Attended</th><th class="r">Slack Activity</th><th>Engagement</th></tr></thead>
+      <tbody id="eng-table"></tbody></table>
+    </div>
+  </div>
+
+  <!-- MMR INSIGHTS -->
+  <div id="tp-insights" class="tp">
+    <p class="tab-desc">Themes, sentiment and strategic recommendations based on the MMR Slack channel.</p>
+    <div class="mc" id="insights-kpis"></div>
+    <div class="g2">
+      <div class="card" style="margin-bottom:0">
+        <div class="ct">Recurring themes</div>
+        <div class="cd">Topics raised by markets — sized by frequency</div>
+        <div id="themes-container"></div>
+      </div>
+      <div class="card" style="margin-bottom:0">
+        <div class="ct">Market participation</div>
+        <div class="cd">Messages sent per market rep (excl. central team)</div>
+        <div style="position:relative;width:100%;height:360px;"><canvas id="c-participation"></canvas></div>
+      </div>
+    </div>
+    <div class="g2" style="margin-top:22px">
+      <div class="card" style="margin-bottom:0">
+        <div class="ct">Sentiment by market</div>
+        <div class="cd">Overall tone of each market's contributions</div>
+        <div id="sentiment-container"></div>
+      </div>
+      <div class="card" style="margin-bottom:0">
+        <div class="ct">Unresolved threads</div>
+        <div class="cd">Questions or issues without a central team response</div>
+        <div id="unresolved-container"></div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:22px">
+      <div class="ct">Strategic recommendations</div>
+      <div class="cd">Based on channel activity patterns</div>
+      <div id="recommendations-container"></div>
+    </div>
+    <div style="text-align:right;font-size:11px;color:#aaa;margin-top:8px;">Last analysed: May 2026 · Ask Claude to refresh for latest insights</div>
+  </div>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const BF = {family:'-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif',size:12};
+const TC = '#666', GC = 'rgba(0,0,0,0.06)';
+const CHARTS = {};
+
+const CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRVIkAy9fbhJy6oj_cYzQiFShLzux2RTGyZT65dKhzMYZg3_McwQMQz3IaZEp37enSylpNye7dr-5ue/pub?output=csv';
+
+function parseCSV(text){
+  const rows = [];
+  let row = [], field = '', inQuotes = false;
+  for(let i=0;i<text.length;i++){
+    const ch = text[i], next = text[i+1];
+    if(inQuotes){
+      if(ch === '"' && next === '"'){ field += '"'; i++; }
+      else if(ch === '"'){ inQuotes = false; }
+      else { field += ch; }
+    } else {
+      if(ch === '"'){ inQuotes = true; }
+      else if(ch === ','){ row.push(field); field = ''; }
+      else if(ch === '\r'){ /* skip */ }
+      else if(ch === '\n'){ row.push(field); rows.push(row); row = []; field = ''; }
+      else { field += ch; }
+    }
+  }
+  if(field !== '' || row.length){ row.push(field); rows.push(row); }
+  return rows;
+}
+
+function normaliseOffer(o){
+  const t = o.trim();
+  if(!t) return '';
+  const bare = t.toLowerCase().replace(/[^a-z]/g,'');
+  if(bare === 'asu' || bare === 'artistsignup' || bare === 'artistsignedup') return 'Artist Sign-Up';
+  return t;
+}
+
+function splitLines(cell){
+  return (cell||'').split(/\n/).map(s=>s.trim()).filter(Boolean);
+}
+function splitCommas(cell){
+  return (cell||'').split(/[,\n]/).map(s=>s.trim()).filter(Boolean);
+}
+
+function rowsToTours(rows){
+  if(!rows.length) return [];
+  let headerRowIdx = -1;
+  for(let i=0;i<Math.min(rows.length,10);i++){
+    const lc = rows[i].map(c=>(c||'').trim().toLowerCase());
+    if(lc.some(c=>c==='tour') && lc.some(c=>c.includes('markets involved'))){
+      headerRowIdx = i; break;
+    }
+  }
+  if(headerRowIdx === -1) return [];
+  const header = rows[headerRowIdx].map(h=>(h||'').trim().toLowerCase());
+  const idx = {
+    tour: header.findIndex(h=>h==='tour'),
+    markets: header.findIndex(h=>h.includes('markets involved')),
+    month: header.findIndex(h=>h.includes('month')),
+    level: header.findIndex(h=>h.includes('asana marketing level')),
+    offers: header.findIndex(h=>h.includes('offer type')),
+  };
+  const tours = [];
+  for(let i=headerRowIdx+1;i<rows.length;i++){
+    const r = rows[i];
+    if(!r || idx.tour<0 || !r[idx.tour] || !r[idx.tour].trim()) continue;
+    const lvlRaw = (r[idx.level]||'').replace(/[^0-9]/g,'');
+    tours.push({
+      name: r[idx.tour].trim(),
+      markets: splitLines(r[idx.markets]),
+      month: (r[idx.month]||'').trim(),
+      level: parseInt(lvlRaw)||0,
+      offers: splitCommas(r[idx.offers]).map(normaliseOffer).filter(Boolean),
+    });
+  }
+  return tours;
+}
+
+async function init(){
+  try {
+    const res = await fetch(CSV_URL);
+    if(!res.ok) throw new Error('HTTP '+res.status);
+    const text = await res.text();
+    const rows = parseCSV(text);
+    const tours = rowsToTours(rows);
+    if(!tours.length) throw new Error('No tour rows parsed');
+    buildAll(tours);
+    const meta = document.getElementById('live-status');
+    if(meta) meta.textContent = 'Live · updated '+new Date().toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'});
+  } catch(e){
+    console.error('Live data error:', e);
+    const meta = document.getElementById('live-status');
+    if(meta) meta.textContent = '⚠ Could not load live data: '+e.message;
+  }
+}
+
+const MONTHS = ["Jan-26","Feb-26","Mar-26","Apr-26","May-26","Jun-26"];
+
+function buildAll(RAW_TOURS){
+  const totalTours = RAW_TOURS.length;
+  const monthlyCounts = {};
+  MONTHS.forEach(m => monthlyCounts[m] = 0);
+  RAW_TOURS.forEach(t => { if(monthlyCounts[t.month]!==undefined) monthlyCounts[t.month]++; });
+  const marketCounts = {};
+  RAW_TOURS.forEach(t => t.markets.forEach(m => {
+    const mk = m.trim(); if(!mk) return;
+    marketCounts[mk] = (marketCounts[mk]||0) + 1;
+  }));
+  const levelCounts = {1:0,2:0,3:0};
+  RAW_TOURS.forEach(t => { if(levelCounts[t.level]!==undefined) levelCounts[t.level]++; });
+  const offerCounts = {};
+  RAW_TOURS.forEach(t => t.offers.forEach(o => {
+    const ok = o.trim(); if(!ok) return;
+    offerCounts[ok] = (offerCounts[ok]||0) + 1;
+  }));
+  const marketByMonth = {};
+  RAW_TOURS.forEach(t => t.markets.forEach(m => {
+    const mk = m.trim(); if(!mk) return;
+    if(!marketByMonth[mk]) marketByMonth[mk] = {};
+    marketByMonth[mk][t.month] = (marketByMonth[mk][t.month]||0) + 1;
+  }));
+  build(RAW_TOURS, {totalTours, monthlyCounts, marketCounts, levelCounts, offerCounts, marketByMonth});
+}
+
+// ── Accuracy data — three periods ────────────────────────────
+// Jan–Mar 2026
+const QUALITY_JM = [
+  {c:'Czech Republic', errors:5,  mfe:'N/A',                                              mfeCount:'1 of each'},
+  {c:'Austria',        errors:7,  mfe:'Early Image – beyond 30 mins',                    mfeCount:6},
+  {c:'Italy',          errors:5,  mfe:'Early Image – beyond 30 mins',                    mfeCount:3},
+  {c:'Poland',         errors:3,  mfe:'Late about copy / no about module',               mfeCount:2},
+  {c:'Switzerland',    errors:5,  mfe:'Late (30 mins plus) / no socials',                mfeCount:2},
+  {c:'Belgium',        errors:4,  mfe:'Early Image – beyond 30 mins',                    mfeCount:3},
+  {c:'UK',             errors:10, mfe:'Incorrect/Delayed image',                          mfeCount:3},
+  {c:'Netherlands',    errors:8,  mfe:'Improperly positioned image (head chopped off)',  mfeCount:2},
+  {c:'Germany',        errors:7,  mfe:'Early Image – beyond 30 mins',                    mfeCount:7},
+  {c:'Denmark',        errors:2,  mfe:'Early Image >30 mins & Incorrect EDP + search',   mfeCount:'1 each'},
+  {c:'Sweden',         errors:2,  mfe:'Incorrect EDP + search & Late (30 mins plus) / no socials', mfeCount:'1 each'},
+  {c:'Norway',         errors:2,  mfe:'Early Image >30 mins & Late about copy / no about module',  mfeCount:'1 each'},
+  {c:'France',         errors:5,  mfe:'Late (30 mins plus) / no socials',                mfeCount:3},
+  {c:'Ireland',        errors:1,  mfe:'Early Image – beyond 30 mins',                    mfeCount:1},
+  {c:'Spain',          errors:0,  mfe:'N/A',                                             mfeCount:0},
+];
+
+// Apr–May 2026
+const QUALITY_AM = [
+  {c:'Czech Republic', errors:2, mfe:'N/A',                                              mfeCount:'1 each'},
+  {c:'Austria',        errors:0, mfe:'—',                                                mfeCount:0},
+  {c:'Italy',          errors:0, mfe:'N/A',                                              mfeCount:0},
+  {c:'Poland',         errors:2, mfe:'Late about copy / no about module',               mfeCount:2},
+  {c:'Switzerland',    errors:4, mfe:'N/A',                                              mfeCount:'1 each'},
+  {c:'Belgium',        errors:3, mfe:'N/A',                                              mfeCount:'1 each'},
+  {c:'UK',             errors:1, mfe:'Early Image – within 30 mins',                    mfeCount:1},
+  {c:'Netherlands',    errors:1, mfe:'Improperly positioned image (head chopped off)',  mfeCount:1},
+  {c:'Germany',        errors:3, mfe:'N/A',                                              mfeCount:'1 each'},
+  {c:'Denmark',        errors:1, mfe:'Improperly positioned image (head chopped off)',  mfeCount:1},
+  {c:'Sweden',         errors:0, mfe:'N/A',                                              mfeCount:0},
+  {c:'Norway',         errors:1, mfe:'Incorrect/Delayed image',                          mfeCount:1},
+  {c:'France',         errors:1, mfe:'Late (30 mins plus) / no socials',                mfeCount:1},
+  {c:'Ireland',        errors:0, mfe:'N/A',                                              mfeCount:0},
+  {c:'Spain',          errors:0, mfe:'N/A',                                              mfeCount:0},
+];
+
+// June 2026
+const QUALITY_JUN = [
+  {c:'Czech Republic', errors:2, mfe:'Early Image – within 30 mins', mfeCount:'1 each'},
+  {c:'Italy',          errors:1, mfe:'Early Image – within 30 mins', mfeCount:1},
+  {c:'Poland',         errors:2, mfe:'Early Image – within 30 mins', mfeCount:1},
+  {c:'Switzerland',    errors:4, mfe:'Early Image – within 30 mins', mfeCount:'1 each'},
+  {c:'UK',             errors:1, mfe:'Early Image – within 30 mins', mfeCount:1},
+  {c:'Germany',        errors:1, mfe:'Incorrect/Delayed image (EDP Image)', mfeCount:1},
+  {c:'Norway',         errors:1, mfe:'Incorrect/Delayed image',      mfeCount:1},
+  {c:'Denmark',        errors:1, mfe:'Incorrect/Delayed image',      mfeCount:1},
+  {c:'France',         errors:1, mfe:'Late (30 mins plus) / no socials', mfeCount:1},
+];
+
+// Error type frequency counts derived from screenshot data
+const ERR_TYPES_JM = {
+  'Early image ≤30m': 0,
+  'Early image >30m': 28,
+  'Improper image': 2,
+  'Incorrect/Delayed image': 3,
+  'Incorrect EDP/search': 2,
+  'Late/no socials': 7,
+  'Late about copy': 3,
+};
+
+const ERR_TYPES_AM = {
+  'Early image ≤30m': 1,
+  'Early image >30m': 0,
+  'Improper image': 2,
+  'Incorrect/Delayed image': 1,
+  'Incorrect EDP/search': 0,
+  'Late/no socials': 1,
+  'Late about copy': 2,
+};
+
+const ERR_TYPES_JUN = {
+  'Early image ≤30m': 9,
+  'Early image >30m': 0,
+  'Incorrect/Delayed image': 3,
+  'Late/no socials': 1,
+};
+
+// ── Helpers ───────────────────────────────────────────────────
+function errColor(v){if(v>1.5)return'#E24B4A';if(v>=0.7)return'#E89B2A';if(v>0)return'#1D9E75';return'#639922';}
+
+function switchTab(btn,id){
+  document.querySelectorAll('.tp').forEach(p=>p.classList.remove('on'));
+  document.querySelectorAll('.tn').forEach(b=>b.classList.remove('on'));
+  document.getElementById('tp-'+id).classList.add('on');
+  btn.classList.add('on');
+  setTimeout(()=>{Object.values(CHARTS).forEach(ch=>{try{ch.resize();}catch(e){}});},50);
+}
+
+function switchAccPeriod(btn, id){
+  document.querySelectorAll('.acc-panel').forEach(p=>p.classList.remove('on'));
+  document.querySelectorAll('.acc-period-toggle .pbtn').forEach(b=>b.classList.remove('on'));
+  document.getElementById('acc-'+id).classList.add('on');
+  btn.classList.add('on');
+  setTimeout(()=>{Object.values(CHARTS).forEach(ch=>{try{ch.resize();}catch(e){}});},50);
+}
+
+function buildAccuracyCharts(){
+  // ── JAN–MAR ──
+  const jmSorted = [...QUALITY_JM].sort((a,b)=>b.errors-a.errors);
+  CHARTS.errrateJM = new Chart(document.getElementById('c-errrate-jm'),{
+    type:'bar',
+    data:{labels:jmSorted.map(c=>c.c),datasets:[{data:jmSorted.map(c=>c.errors),backgroundColor:jmSorted.map(c=>errColor(c.errors/Math.max(c.errors,1))),borderRadius:4}]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>` ${ctx.raw} errors`}}},
+      scales:{x:{grid:{color:GC},ticks:{font:BF,color:TC,precision:0}},y:{grid:{display:false},ticks:{font:{family:BF.family,size:11},color:TC}}}}
+  });
+  const jmTypes = Object.entries(ERR_TYPES_JM).filter(e=>e[1]>0).sort((a,b)=>b[1]-a[1]);
+  CHARTS.errtypesJM = new Chart(document.getElementById('c-errtypes-jm'),{
+    type:'bar',
+    data:{labels:jmTypes.map(e=>e[0]),datasets:[{data:jmTypes.map(e=>e[1]),backgroundColor:'#7F77DD',borderRadius:4}]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{x:{grid:{color:GC},ticks:{font:BF,color:TC}},y:{grid:{display:false},ticks:{font:{family:BF.family,size:11},color:TC}}}}
+  });
+  const qt1 = document.getElementById('quality-table-jm');
+  [...QUALITY_JM].sort((a,b)=>a.errors-b.errors).forEach(c=>{
+    let cls; if(c.errors===0)cls='bg'; else if(c.errors<=2)cls='bi'; else if(c.errors<=5)cls='ba'; else cls='br';
+    qt1.innerHTML+=`<tr><td>${c.c}</td><td class="r"><span class="badge ${cls}">${c.errors}</span></td><td style="font-size:12px;color:#555">${c.mfe}</td><td class="r dim">${c.mfeCount}</td></tr>`;
+  });
+
+  // ── APR–MAY ──
+  const amSorted = [...QUALITY_AM].sort((a,b)=>b.errors-a.errors);
+  CHARTS.errrateAM = new Chart(document.getElementById('c-errrate-am'),{
+    type:'bar',
+    data:{labels:amSorted.map(c=>c.c),datasets:[{data:amSorted.map(c=>c.errors),backgroundColor:amSorted.map(c=>{if(c.errors===0)return'#639922';if(c.errors<=1)return'#1D9E75';if(c.errors<=3)return'#E89B2A';return'#E24B4A';}),borderRadius:4}]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>` ${ctx.raw} errors`}}},
+      scales:{x:{grid:{color:GC},ticks:{font:BF,color:TC,precision:0}},y:{grid:{display:false},ticks:{font:{family:BF.family,size:11},color:TC}}}}
+  });
+  const amTypes = Object.entries(ERR_TYPES_AM).filter(e=>e[1]>0).sort((a,b)=>b[1]-a[1]);
+  CHARTS.errtypesAM = new Chart(document.getElementById('c-errtypes-am'),{
+    type:'bar',
+    data:{labels:amTypes.map(e=>e[0]),datasets:[{data:amTypes.map(e=>e[1]),backgroundColor:'#7F77DD',borderRadius:4}]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{x:{grid:{color:GC},ticks:{font:BF,color:TC}},y:{grid:{display:false},ticks:{font:{family:BF.family,size:11},color:TC}}}}
+  });
+  const qt2 = document.getElementById('quality-table-am');
+  [...QUALITY_AM].sort((a,b)=>a.errors-b.errors).forEach(c=>{
+    let cls; if(c.errors===0)cls='bg'; else if(c.errors<=1)cls='bi'; else if(c.errors<=3)cls='ba'; else cls='br';
+    qt2.innerHTML+=`<tr><td>${c.c}</td><td class="r"><span class="badge ${cls}">${c.errors}</span></td><td style="font-size:12px;color:#555">${c.mfe}</td><td class="r dim">${c.mfeCount}</td></tr>`;
+  });
+
+  // ── JUNE ──
+  const junSorted = [...QUALITY_JUN].sort((a,b)=>b.errors-a.errors);
+  CHARTS.errrateJUN = new Chart(document.getElementById('c-errrate-jun'),{
+    type:'bar',
+    data:{labels:junSorted.map(c=>c.c),datasets:[{data:junSorted.map(c=>c.errors),backgroundColor:junSorted.map(c=>{if(c.errors===0)return'#639922';if(c.errors<=1)return'#1D9E75';if(c.errors<=3)return'#E89B2A';return'#E24B4A';}),borderRadius:4}]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>` ${ctx.raw} errors`}}},
+      scales:{x:{grid:{color:GC},ticks:{font:BF,color:TC,precision:0}},y:{grid:{display:false},ticks:{font:{family:BF.family,size:11},color:TC}}}}
+  });
+  const junTypes = Object.entries(ERR_TYPES_JUN).filter(e=>e[1]>0).sort((a,b)=>b[1]-a[1]);
+  CHARTS.errtypesJUN = new Chart(document.getElementById('c-errtypes-jun'),{
+    type:'bar',
+    data:{labels:junTypes.map(e=>e[0]),datasets:[{data:junTypes.map(e=>e[1]),backgroundColor:'#7F77DD',borderRadius:4}]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{x:{grid:{color:GC},ticks:{font:BF,color:TC}},y:{grid:{display:false},ticks:{font:{family:BF.family,size:11},color:TC}}}}
+  });
+  const qt3 = document.getElementById('quality-table-jun');
+  [...QUALITY_JUN].sort((a,b)=>a.errors-b.errors).forEach(c=>{
+    let cls; if(c.errors===0)cls='bg'; else if(c.errors<=1)cls='bi'; else if(c.errors<=3)cls='ba'; else cls='br';
+    qt3.innerHTML+=`<tr><td>${c.c}</td><td class="r"><span class="badge ${cls}">${c.errors}</span></td><td style="font-size:12px;color:#555">${c.mfe}</td><td class="r dim">${c.mfeCount}</td></tr>`;
+  });
+}
+
+// ── Static reference data ─────────────────────────────────────
+const ENGAGEMENT = [
+  {m:'UK',call:1,slack:2},{m:'Belgium',call:1,slack:2},{m:'Czech Republic',call:1,slack:0},
+  {m:'Denmark',call:1,slack:7},{m:'Finland',call:0,slack:0},{m:'France',call:1,slack:0},
+  {m:'Germany + Austria',call:1,slack:10},{m:'Greece & Cyprus',call:0,slack:0},
+  {m:'Ireland',call:1,slack:2},{m:'Israel',call:0,slack:0},{m:'Italy',call:0,slack:4},
+  {m:'Netherlands',call:1,slack:14},{m:'Norway',call:1,slack:0},{m:'Poland',call:1,slack:5},
+  {m:'South Africa',call:0,slack:0},{m:'Spain',call:1,slack:5},{m:'Sweden',call:0,slack:0},
+  {m:'Switzerland',call:1,slack:3},{m:'Turkey',call:0,slack:0},
+  {m:'UAE + Saudi Arabia',call:0,slack:0},{m:'Uganda + Kenya',call:0,slack:0},
+];
+
+const INSIGHTS = {
+  themes:[
+    {name:'Centralised TM1 Imagery — Now Live',description:'Following sustained feedback, the central team confirmed (29 May) they now manage TM1 imagery uploads for all centrally managed tours, including support acts. Discussion has shifted from requesting it to clarifying scope and resolving rollout glitches.',markets:['Germany','Denmark','Ireland','Netherlands'],frequency:10,trend:'growing'},
+    {name:'Approved Imagery & No Editing',description:'Leadership issued a firm reminder that Level 1 / AAA artists must only use approved, unedited photos after a non-approved, edited image was posted. A compliance theme markets must cascade locally.',markets:['UK','Belgium','Germany'],frequency:7,trend:'growing'},
+    {name:'No Third-Party Link-Outs',description:'Repeated instances of markets receiving promoter copy linking to external sign-up/artist sites (Muse, Masego). Central team consistently instructing not to link out from TM marketing channels.',markets:['Netherlands','Italy'],frequency:7,trend:'growing'},
+    {name:'Announce Timing & Pipeline Volatility',description:'High volume of postponements and pipeline changes (Don Toliver, Cameron Whitcomb, Chase Atlantic, Kehlani, Bryson Tiller). Markets frequently seeking confirmation of dates and clarity on multi-tour announce weeks.',markets:['Netherlands','Denmark','Belgium','Germany'],frequency:9,trend:'growing'},
+    {name:'EADP About Copy & Editorial Support',description:'Prismic + AI-translated copy initiative is progressing — poll responses gathered from 7 markets. Markets still requesting editorial copy close to announce (e.g. Gracie Abrams).',markets:['Germany','Poland','Denmark','Netherlands'],frequency:6,trend:'stable'},
+    {name:'Non-Centralised Tour Confusion',description:'Markets occasionally unsure why no brief is received — central team clarifying the distinction between centralised vs non-centralised (A&PR-flagged) tours and local responsibilities.',markets:['Belgium','Ireland'],frequency:5,trend:'stable'},
+  ],
+  sentiment:[
+    {market:'Netherlands',sentiment:'positive',note:'Most active — frequent constructive queries, responsive to guidance'},
+    {market:'Denmark',sentiment:'positive',note:'Highly engaged, drove the centralised imagery discussion to resolution'},
+    {market:'Germany',sentiment:'positive',note:'Constructive, detailed process suggestions; engaged on editorial copy'},
+    {market:'Ireland',sentiment:'positive',note:'Proactively flags data/process issues (affinity tool naming, TM1 quirks)'},
+    {market:'Belgium',sentiment:'neutral',note:'Clarification-focused, active on imagery and announce timing'},
+    {market:'Italy',sentiment:'neutral',note:'Specific campaign queries, presale and copy clarifications'},
+    {market:'Spain',sentiment:'neutral',note:'Engaged on ASU counts and FAQ corrections'},
+    {market:'UK',sentiment:'positive',note:'Two reps now active (James, Laura); engaged and collaborative'},
+    {market:'Switzerland',sentiment:'neutral',note:'Image scheduling concern now addressed by central imagery rollout'},
+    {market:'Poland',sentiment:'neutral',note:'Lighter activity recently; engaged on social assets earlier'},
+  ],
+  unresolved:[
+    {market:'Netherlands',issue:'Cameron Whitcomb removed from pipeline — awaiting confirmation that Thu 18 June announce is cancelled',date:'2026-06-16'},
+    {market:'Netherlands',issue:'Muse promoter copy links to external Muse store — awaiting compliant alternative wording',date:'2026-06-12'},
+    {market:'Italy',issue:'Whether Artist Presale can be promoted on the EADP — question raised, awaiting confirmation',date:'2026-05-28'},
+    {market:'Ireland',issue:'TM1 images sometimes need multiple attempts to update — flagged as a recurring reliability issue',date:'2026-05-28'},
+  ],
+  recommendations:[
+    {title:'Communicate Imagery Rollout to the Wider TM Music Team',detail:'Denmark flagged that the central imagery change wasn\'t communicated beyond this channel, causing confusion on Bryson Tiller. Ensure the wider team and Client Support are formally briefed to avoid duplicate/missed updates.'},
+    {title:'Issue Clear Guidance on Third-Party Link-Outs',detail:'Multiple markets are receiving promoter copy with external links (Muse, Masego). A short written policy on not linking out from TM channels — with compliant alternatives — would pre-empt these repeated queries.'},
+    {title:'Stabilise TM1 Image Updating',detail:'Ireland and others report images needing multiple attempts and support-act images not updating. Now that uploads are centralised, prioritise the technical reliability of TM1 to deliver the intended benefit.'},
+    {title:'Help Markets Resource Multi-Tour Announce Weeks',detail:'Daniel proactively checked capacity for two Level 3 tours (Polyphia, Role Model) announcing the same week. Formalising a quick capacity check when multiple tours land together would help markets plan support.'},
+  ],
+};
+
+const MARKET_MSG_COUNT = {Netherlands:8,Denmark:6,Germany:5,Ireland:4,Belgium:4,Italy:4,Spain:3,UK:3,Poland:2,Switzerland:1};
+
+function build(RAW_TOURS, M){
+  const {totalTours, monthlyCounts, marketCounts, levelCounts, offerCounts, marketByMonth} = M;
+
+  const topMarket = Object.entries(marketCounts).sort((a,b)=>b[1]-a[1])[0];
+  const topOffer = Object.entries(offerCounts).sort((a,b)=>b[1]-a[1])[0];
+  const recordMonth = Object.entries(monthlyCounts).sort((a,b)=>b[1]-a[1])[0];
+  document.getElementById('overview-kpis').innerHTML=`
+    <div class="mv"><div class="ml">Total Tours YTD</div><div class="mn">${totalTours}</div><div class="ms">Jan–Jun 2026</div></div>
+    <div class="mv"><div class="ml">Record Month</div><div class="mn" style="font-size:18px;margin-top:4px;">${recordMonth[0]}</div><div class="badge bg">${recordMonth[1]} tours</div></div>
+    <div class="mv"><div class="ml">Top Market</div><div class="mn" style="font-size:18px;margin-top:4px;">${topMarket[0]}</div><div class="badge bi">${topMarket[1]} tours</div></div>
+    <div class="mv"><div class="ml">Top Offer Type</div><div class="mn" style="font-size:18px;margin-top:4px;">${topOffer[0]}</div><div class="badge bg">${topOffer[1]} tours</div></div>
+  `;
+
+  CHARTS.monthly = new Chart(document.getElementById('c-monthly'),{
+    type:'bar',
+    data:{labels:MONTHS, datasets:[{data:MONTHS.map(m=>monthlyCounts[m]),backgroundColor:'#378ADD',borderRadius:4}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{x:{grid:{display:false},ticks:{font:BF,color:TC}},y:{grid:{color:GC},ticks:{font:BF,color:TC},beginAtZero:true}}}
+  });
+
+  CHARTS.levelsYtd = new Chart(document.getElementById('c-levels-ytd'),{
+    type:'doughnut',
+    data:{labels:['Level 1','Level 2','Level 3'],datasets:[{data:[levelCounts[1],levelCounts[2],levelCounts[3]],backgroundColor:['#73726c','#378ADD','#E89B2A'],borderWidth:2,borderColor:'#fff'}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:BF,color:TC,padding:16}}}}
+  });
+
+  const offerLabelsD = Object.keys(offerCounts).sort((a,b)=>offerCounts[b]-offerCounts[a]);
+  CHARTS.offersYtd = new Chart(document.getElementById('c-offers-ytd'),{
+    type:'doughnut',
+    data:{labels:offerLabelsD,datasets:[{data:offerLabelsD.map(o=>offerCounts[o]),backgroundColor:['#378ADD','#73726c','#E89B2A','#7F77DD','#1D9E75','#E24B4A','#639922','#f5a623'],borderWidth:2,borderColor:'#fff'}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:BF,color:TC,padding:12}}}}
+  });
+
+  const mktMonthly = {};
+  Object.keys(marketCounts).forEach(mk => {
+    mktMonthly[mk] = MONTHS.map(mo => marketByMonth[mk]?.[mo] || 0);
+  });
+  function periodTotals(p){
+    const out = {};
+    Object.entries(mktMonthly).forEach(([mk,v]) => {
+      let sum;
+      if(p==='month') sum = v[5];
+      else if(p==='quarter') sum = v[3]+v[4]+v[5];
+      else sum = v.reduce((a,b)=>a+b,0);
+      out[mk] = sum;
+    });
+    return Object.entries(out).sort((a,b)=>b[1]-a[1]);
+  }
+  function drawToggle(p){
+    const sorted = periodTotals(p);
+    const labels = sorted.map(e=>e[0]), vals = sorted.map(e=>e[1]);
+    if(CHARTS.marketsToggle) CHARTS.marketsToggle.destroy();
+    CHARTS.marketsToggle = new Chart(document.getElementById('c-markets-toggle'),{
+      type:'bar',
+      data:{labels,datasets:[{data:vals,backgroundColor:'#378ADD',borderRadius:4}]},
+      options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+        scales:{x:{min:0,max:50,grid:{color:GC},ticks:{precision:0,stepSize:5,font:BF,color:TC}},
+          y:{grid:{display:false},ticks:{font:{family:BF.family,size:11},color:TC}}}}
+    });
+  }
+  drawToggle('quarter');
+  document.querySelectorAll('#period-toggle .pbtn').forEach(b=>{
+    b.addEventListener('click',()=>{
+      document.querySelectorAll('#period-toggle .pbtn').forEach(x=>x.classList.remove('on'));
+      b.classList.add('on');
+      drawToggle(b.dataset.p);
+    });
+  });
+
+  const levelByMarket = {};
+  RAW_TOURS.forEach(t => t.markets.forEach(m => {
+    const mk = m.trim(); if(!mk) return;
+    if(!levelByMarket[mk]) levelByMarket[mk] = {1:0,2:0,3:0};
+    levelByMarket[mk][t.level]++;
+  }));
+  const lvlMarkets = Object.keys(levelByMarket).sort((a,b)=>{
+    const ta=levelByMarket[a][1]+levelByMarket[a][2]+levelByMarket[a][3];
+    const tb=levelByMarket[b][1]+levelByMarket[b][2]+levelByMarket[b][3];
+    return tb-ta;
+  });
+  CHARTS.levelMarket = new Chart(document.getElementById('c-level-market'),{
+    type:'bar',
+    data:{labels:lvlMarkets,datasets:[
+      {label:'Level 1',data:lvlMarkets.map(m=>levelByMarket[m][1]),backgroundColor:'#185FA5',borderRadius:2},
+      {label:'Level 2',data:lvlMarkets.map(m=>levelByMarket[m][2]),backgroundColor:'#378ADD',borderRadius:2},
+      {label:'Level 3',data:lvlMarkets.map(m=>levelByMarket[m][3]),backgroundColor:'#B5D4F4',borderRadius:2},
+    ]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{x:{stacked:true,grid:{color:GC},ticks:{precision:0,font:BF,color:TC}},
+        y:{stacked:true,grid:{display:false},ticks:{font:{family:BF.family,size:11},color:TC}}}}
+  });
+
+  const pairCounts = {};
+  RAW_TOURS.forEach(t => {
+    const mkts = [...new Set(t.markets.map(m=>m.trim()).filter(Boolean))].sort();
+    for(let i=0;i<mkts.length;i++){
+      for(let j=i+1;j<mkts.length;j++){
+        const key = mkts[i]+' + '+mkts[j];
+        pairCounts[key] = (pairCounts[key]||0)+1;
+      }
+    }
+  });
+  const topPairs = Object.entries(pairCounts).sort((a,b)=>b[1]-a[1]).slice(0,10);
+  const maxPair = topPairs[0][1];
+  let pairHtml = '<div style="display:flex;flex-direction:column;gap:10px;">';
+  topPairs.forEach(([pair,count]) => {
+    const pct = Math.round(count/maxPair*100);
+    pairHtml += `<div style="display:flex;align-items:center;gap:12px;">
+      <div style="width:180px;font-size:13px;color:#2c2c2a;flex-shrink:0;">${pair}</div>
+      <div style="flex:1;height:22px;background:#f1efe8;border-radius:6px;overflow:hidden;">
+        <div style="height:100%;width:${pct}%;background:#7F77DD;border-radius:6px;"></div>
+      </div>
+      <div style="width:36px;text-align:right;font-size:13px;font-weight:500;color:#2c2c2a;">${count}</div>
+    </div>`;
+  });
+  pairHtml += '</div>';
+  document.getElementById('pairings-container').innerHTML = pairHtml;
+
+  const offerLabels = Object.keys(offerCounts).sort((a,b)=>offerCounts[b]-offerCounts[a]);
+  CHARTS.offers = new Chart(document.getElementById('c-offers'),{
+    type:'bar',
+    data:{labels:offerLabels,datasets:[{data:offerLabels.map(o=>Math.round(offerCounts[o]/totalTours*100)),backgroundColor:'#378ADD',borderRadius:4}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{x:{grid:{display:false},ticks:{font:{family:BF.family,size:11},color:TC,maxRotation:30}},y:{grid:{color:GC},ticks:{font:BF,color:TC,callback:v=>v+'%'},max:100}}}
+  });
+
+  CHARTS.levelsComp = new Chart(document.getElementById('c-levels-comp'),{
+    type:'bar',
+    data:{labels:['Level 1','Level 2','Level 3'],datasets:[{label:'2026 YTD',data:[1,2,3].map(l=>Math.round(levelCounts[l]/totalTours*100)),backgroundColor:'#378ADD',borderRadius:4}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{x:{grid:{display:false},ticks:{font:BF,color:TC}},y:{grid:{color:GC},ticks:{font:BF,color:TC,callback:v=>v+'%'},max:60}}}
+  });
+
+  const pt = document.getElementById('product-table');
+  offerLabels.forEach(o => {
+    pt.innerHTML+=`<tr><td>${o}</td><td class="r">${offerCounts[o]}</td><td class="r">${Math.round(offerCounts[o]/totalTours*100)}%</td></tr>`;
+  });
+
+  // Build accuracy charts
+  buildAccuracyCharts();
+
+  // Engagement
+  const callMkts = ENGAGEMENT.filter(e=>e.call);
+  CHARTS.calls = new Chart(document.getElementById('c-calls'),{
+    type:'bar',data:{labels:callMkts.map(e=>e.m),datasets:[{data:callMkts.map(()=>1),backgroundColor:'#378ADD',borderRadius:4}]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:()=>' Attended'}}},
+      scales:{x:{display:false,max:1.5},y:{grid:{display:false},ticks:{font:{family:BF.family,size:11},color:TC}}}}
+  });
+  const slackA = [...ENGAGEMENT].filter(e=>e.slack>0).sort((a,b)=>b.slack-a.slack);
+  const maxSlack = Math.max(...slackA.map(e=>e.slack));
+  CHARTS.slack = new Chart(document.getElementById('c-slack'),{
+    type:'bar',data:{labels:slackA.map(e=>e.m),datasets:[{data:slackA.map(e=>e.slack),backgroundColor:'#7F77DD',borderRadius:4}]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{x:{grid:{color:GC},ticks:{font:BF,color:TC}},y:{grid:{display:false},ticks:{font:{family:BF.family,size:11},color:TC}}}}
+  });
+  const et = document.getElementById('eng-table');
+  [...ENGAGEMENT].sort((a,b)=>(b.call+b.slack)-(a.call+a.slack)).forEach(e=>{
+    const pct=Math.round(e.slack/maxSlack*100)||0;
+    et.innerHTML+=`<tr><td>${e.m}</td><td class="r">${e.call?'<span class="badge bg">✓ Yes</span>':'<span class="badge br">✗ No</span>'}</td><td class="r">${e.slack||'—'}</td>
+      <td style="min-width:140px;padding-right:16px"><div style="font-size:11px;color:#888;margin-bottom:3px">${e.slack>0?e.slack+' interactions':e.call?'Call only':'No activity'}</div>
+      <div class="eng-bar"><div class="eng-fill" style="width:${pct}%;background:${e.slack>8?'#378ADD':e.slack>3?'#7F77DD':'#aaa'}"></div></div></td></tr>`;
+  });
+
+  // MMR Insights
+  const topMkt = Object.entries(MARKET_MSG_COUNT).sort((a,b)=>b[1]-a[1])[0];
+  const silentCount = 21 - Object.keys(MARKET_MSG_COUNT).length;
+  document.getElementById('insights-kpis').innerHTML=`
+    <div class="mv"><div class="ml">Themes identified</div><div class="mn">${INSIGHTS.themes.length}</div><div class="ms">strategic recurring topics</div></div>
+    <div class="mv"><div class="ml">Most active market</div><div class="mn" style="font-size:18px;margin-top:4px;">${topMkt[0]}</div><div class="badge bg">${topMkt[1]} messages</div></div>
+    <div class="mv"><div class="ml">Silent markets</div><div class="mn">${silentCount}</div><div class="ms">no messages yet</div><div class="badge br">needs attention</div></div>
+    <div class="mv"><div class="ml">Unresolved issues</div><div class="mn">${INSIGHTS.unresolved.length}</div><div class="ms">open questions</div><div class="badge ba">follow up needed</div></div>
+  `;
+  const trendIcon=t=>t==='growing'?'↑':t==='fading'?'↓':'→';
+  const trendCls=t=>t==='growing'?'bg':t==='fading'?'br':'bi';
+  document.getElementById('themes-container').innerHTML=INSIGHTS.themes.map(t=>`
+    <div style="border:1px solid #e8e8e0;border-radius:8px;padding:14px 16px;margin-bottom:12px;">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px;">
+        <div style="font-size:13px;font-weight:600;color:#1a1a18;">${t.name}</div>
+        <span class="badge ${trendCls(t.trend)}" style="margin-top:0;flex-shrink:0;margin-left:10px">${trendIcon(t.trend)} ${t.trend}</span>
+      </div>
+      <div style="font-size:12px;color:#555;margin-bottom:8px;">${t.description}</div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <div style="flex:1;height:6px;background:#e8e8e0;border-radius:3px;overflow:hidden;">
+          <div style="height:100%;width:${t.frequency*10}%;background:#378ADD;border-radius:3px;"></div>
+        </div>
+        <div style="font-size:11px;color:#888;white-space:nowrap;">${t.frequency}/10</div>
+      </div>
+      <div style="margin-top:8px;font-size:11px;color:#888;">Markets: ${t.markets.join(', ')}</div>
+    </div>
+  `).join('');
+  const partData = Object.entries(MARKET_MSG_COUNT).sort((a,b)=>b[1]-a[1]);
+  CHARTS.participation = new Chart(document.getElementById('c-participation'),{
+    type:'bar',data:{labels:partData.map(d=>d[0]),datasets:[{data:partData.map(d=>d[1]),backgroundColor:'#378ADD',borderRadius:4}]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{x:{grid:{color:GC},ticks:{font:BF,color:TC}},y:{grid:{display:false},ticks:{font:{family:BF.family,size:11},color:TC}}}}
+  });
+  const sCls=s=>s==='positive'?'bg':s==='frustrated'?'br':'bi';
+  const sIcon=s=>s==='positive'?'😊':s==='frustrated'?'😟':'😐';
+  document.getElementById('sentiment-container').innerHTML=`<table><thead><tr><th>Market</th><th>Tone</th><th>Note</th></tr></thead><tbody>`+
+    INSIGHTS.sentiment.map(s=>`<tr><td>${s.market}</td><td><span class="badge ${sCls(s.sentiment)}" style="margin-top:0">${sIcon(s.sentiment)} ${s.sentiment}</span></td><td style="font-size:12px;color:#666">${s.note}</td></tr>`).join('')+`</tbody></table>`;
+  document.getElementById('unresolved-container').innerHTML=INSIGHTS.unresolved.map(u=>`
+    <div style="border-left:3px solid #E89B2A;padding:10px 14px;margin-bottom:10px;background:#fdfcf8;border-radius:0 6px 6px 0;">
+      <div style="font-size:12px;font-weight:600;color:#1a1a18;margin-bottom:3px;">${u.market} <span style="font-weight:400;color:#888">· ${u.date}</span></div>
+      <div style="font-size:12px;color:#555;">${u.issue}</div>
+    </div>`).join('');
+  document.getElementById('recommendations-container').innerHTML=INSIGHTS.recommendations.map((r,i)=>`
+    <div style="display:flex;gap:14px;margin-bottom:14px;align-items:flex-start;">
+      <div style="width:26px;height:26px;border-radius:50%;background:#378ADD;color:#fff;font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center;flex-shrink:0;">${i+1}</div>
+      <div><div style="font-size:13px;font-weight:600;color:#1a1a18;margin-bottom:3px;">${r.title}</div>
+      <div style="font-size:12px;color:#555;">${r.detail}</div></div>
+    </div>`).join('');
+}
+
+init();
+</script>
+</body>
+</html>
